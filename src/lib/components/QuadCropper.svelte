@@ -452,9 +452,6 @@
 	<div
 		class="pointer-events-none absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-200/85"
 	>
-		<span class="rounded-md bg-slate-900/75 px-2 py-1 backdrop-blur-xs">
-			Drag corners or edges to align • Arrow keys nudge
-		</span>
 		{#if showBookSplitGuide}
 			<span class="rounded-md bg-amber-500/90 px-2 py-1 text-slate-950 shadow-xs">
 				Center spine split active
