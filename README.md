@@ -128,7 +128,7 @@ LocalScanner/
 
 ```bash
 # 1. Clone the repository
-git clone [https://github.com/bagassatriapambudi/Local-Scanner.git](https://github.com/bagassatriapambudi/Local-Scanner.git)
+git clone https://github.com/bagassatriapambudi/Local-Scanner.git
 cd LocalScanner
 
 # 2. Install dependencies
