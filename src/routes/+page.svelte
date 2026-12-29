@@ -1953,12 +1953,13 @@
 							{#if viewMode === 'crop'}
 								<QuadCropper
 									imageUrl={activePage.previewUrl}
-									imageWidth={activePage.previewWidth}
-									imageHeight={activePage.previewHeight}
-									quad={activePage.quad}
-									showBookSplitGuide={activePage.role === 'book'}
-									onchange={handleQuadChange}
-									oncommit={handleQuadCommit}
+                                    imageWidth={activePage.previewWidth}
+                                    imageHeight={activePage.previewHeight}
+                                    quad={activePage.quad}
+                                    rotation={activePage.rotation}
+                                    showBookSplitGuide={activePage.role === 'book'}
+                                    onchange={handleQuadChange}
+                                    oncommit={handleQuadCommit}
 								/>
 							{:else if compareOriginal}
 								<div class="relative flex h-full w-full items-center justify-center p-4">

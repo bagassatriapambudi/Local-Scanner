@@ -393,12 +393,12 @@
 	class="relative h-full min-h-85 w-full overflow-hidden rounded-xl bg-slate-950 select-none"
 >
 	<img
-		src={imageUrl}
-		alt="Document source for corner adjustment"
-		class="pointer-events-none absolute object-contain"
-		style="left: {imgStyle.left}px; top: {imgStyle.top}px; width: {imgStyle.width}px; height: {imgStyle.height}px; transform: rotate({rotNorm}deg); transform-origin: center;"
-		draggable="false"
-	/>
+        src={imageUrl}
+        alt="Document source for corner adjustment"
+        class="pointer-events-none absolute max-h-none max-w-none object-contain"
+        style="left: {imgStyle.left}px; top: {imgStyle.top}px; width: {imgStyle.width}px; height: {imgStyle.height}px; transform: rotate({rotNorm}deg); transform-origin: center;"
+        draggable="false"
+    />
 
 	<svg
 		class="absolute inset-0 h-full w-full touch-none"
