@@ -2,7 +2,7 @@
 
 A fast, privacy-first **document scanner, perspective rectifier, and true-scale PDF generator** that runs entirely in your browser using **Pure TypeScript** and **Web Workers**. Auto-detect document corners, remove harsh phone shadows, enhance text and receipts, scan KTP/ID cards to true-scale A4, split book spreads, add verification watermarks, and export crisp PDFs or ZIPs — **zero uploads, zero OpenCV/WASM bloat, zero server storage**.
 
-**Live Demo:** _Coming soon_
+**Live Demo:** [localscanner.netlify.app](https://localscanner.netlify.app/) 
 
 ## Why LocalScanner?
 
