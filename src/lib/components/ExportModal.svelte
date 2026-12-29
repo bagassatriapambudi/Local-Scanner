@@ -191,7 +191,7 @@
 							id="export-filename"
 							type="text"
 							value={settings.filename}
-							oninput={(e) => update('filename', (e.currentTarget).value)}
+							oninput={(e) => update('filename', e.currentTarget.value)}
 							class="w-full px-3 py-2 text-sm text-slate-900 focus:outline-none"
 							placeholder="LocalScanner-Document"
 						/>
@@ -215,8 +215,7 @@
 							<select
 								id="export-paper"
 								value={settings.paper}
-								onchange={(e) =>
-									update('paper', (e.currentTarget).value as PaperPresetId)}
+								onchange={(e) => update('paper', e.currentTarget.value as PaperPresetId)}
 								class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
 							>
 								<option value="a4">{PAPER_SIZES_MM.a4.label}</option>
@@ -237,11 +236,7 @@
 								id="export-orientation"
 								disabled={settings.paper === 'fit'}
 								value={settings.orientation}
-								onchange={(e) =>
-									update(
-										'orientation',
-										(e.currentTarget).value as PageOrientation
-									)}
+								onchange={(e) => update('orientation', e.currentTarget.value as PageOrientation)}
 								class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none disabled:opacity-50"
 							>
 								<option value="auto">Auto (Match Scan)</option>
@@ -264,8 +259,7 @@
 								max="20"
 								step="1"
 								value={settings.marginMm}
-								oninput={(e) =>
-									update('marginMm', Number((e.currentTarget).value))}
+								oninput={(e) => update('marginMm', Number(e.currentTarget.value))}
 								class="w-full accent-indigo-600"
 							/>
 						</div>
@@ -277,8 +271,7 @@
 								<input
 									type="checkbox"
 									checked={settings.pageNumbers}
-									onchange={(e) =>
-										update('pageNumbers', (e.currentTarget).checked)}
+									onchange={(e) => update('pageNumbers', e.currentTarget.checked)}
 									class="h-4 w-4 rounded border-slate-300 accent-indigo-600"
 								/>
 								<span>Include page numbers (`1 / N`)</span>
@@ -333,8 +326,7 @@
 								max="0.96"
 								step="0.01"
 								value={settings.jpegQuality}
-								oninput={(e) =>
-									update('jpegQuality', Number((e.currentTarget).value))}
+								oninput={(e) => update('jpegQuality', Number(e.currentTarget.value))}
 								class="w-full accent-indigo-600"
 							/>
 							<div class="mt-1 flex justify-between text-[10px] text-slate-400">
@@ -393,8 +385,7 @@
 							<input
 								type="checkbox"
 								checked={settings.watermark.enabled}
-								onchange={(e) =>
-									updateWatermark('enabled', (e.currentTarget).checked)}
+								onchange={(e) => updateWatermark('enabled', e.currentTarget.checked)}
 								class="h-4 w-4 accent-indigo-600"
 							/>
 							<span class="text-xs font-semibold text-slate-700">
@@ -433,8 +424,7 @@
 								type="text"
 								aria-label="Watermark text"
 								value={settings.watermark.text}
-								oninput={(e) =>
-									updateWatermark('text', (e.currentTarget).value)}
+								oninput={(e) => updateWatermark('text', e.currentTarget.value)}
 								class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
 								placeholder="FOR VERIFICATION ONLY • 29 Dec 2026"
 							/>
@@ -452,11 +442,7 @@
 										max="0.55"
 										step="0.01"
 										value={settings.watermark.opacity}
-										oninput={(e) =>
-											updateWatermark(
-												'opacity',
-												Number((e.currentTarget).value)
-											)}
+										oninput={(e) => updateWatermark('opacity', Number(e.currentTarget.value))}
 										class="w-full accent-indigo-600"
 									/>
 								</div>
@@ -473,11 +459,7 @@
 										max="60"
 										step="2"
 										value={settings.watermark.angleDeg}
-										oninput={(e) =>
-											updateWatermark(
-												'angleDeg',
-												Number((e.currentTarget).value)
-											)}
+										oninput={(e) => updateWatermark('angleDeg', Number(e.currentTarget.value))}
 										class="w-full accent-indigo-600"
 									/>
 								</div>
@@ -494,8 +476,7 @@
 										max="10"
 										step="1"
 										value={settings.watermark.size}
-										oninput={(e) =>
-											updateWatermark('size', Number((e.currentTarget).value))}
+										oninput={(e) => updateWatermark('size', Number(e.currentTarget.value))}
 										class="w-full accent-indigo-600"
 									/>
 								</div>
@@ -508,8 +489,7 @@
 									<input
 										type="checkbox"
 										checked={settings.watermark.tiled}
-										onchange={(e) =>
-											updateWatermark('tiled', (e.currentTarget).checked)}
+										onchange={(e) => updateWatermark('tiled', e.currentTarget.checked)}
 										class="h-4 w-4 accent-indigo-600"
 									/>
 									<span>Repeat diagonally across entire page</span>
@@ -520,8 +500,7 @@
 									<input
 										type="color"
 										value={settings.watermark.color}
-										oninput={(e) =>
-											updateWatermark('color', (e.currentTarget).value)}
+										oninput={(e) => updateWatermark('color', e.currentTarget.value)}
 										class="h-6 w-8 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
 									/>
 								</label>

@@ -74,7 +74,6 @@
 		}
 	});
 
-
 	async function switchCamera() {
 		facingMode = facingMode === 'environment' ? 'user' : 'environment';
 		await startCamera(facingMode);

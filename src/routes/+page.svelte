@@ -348,10 +348,7 @@
 					triggerDownloadBlob(blob, `${base}-scanned.${ext}`);
 					showToast(`Saved ${base}-scanned.${ext} (${formatBytes(blob.size)}).`, 'success');
 				} catch (err) {
-					showToast(
-						err instanceof Error ? err.message : 'Failed to save single page.',
-						'error'
-					);
+					showToast(err instanceof Error ? err.message : 'Failed to save single page.', 'error');
 				}
 				return;
 			}
@@ -733,8 +730,7 @@
 
 		updateActivePage((p) => {
 			const changed = p.quad.some(
-				(pt, i) =>
-					Math.abs(pt.x - startQuad[i].x) > 1e-4 || Math.abs(pt.y - startQuad[i].y) > 1e-4
+				(pt, i) => Math.abs(pt.x - startQuad[i].x) > 1e-4 || Math.abs(pt.y - startQuad[i].y) > 1e-4
 			);
 			const nextHistory = changed
 				? [...p.quadHistory.slice(-29), cloneQuad(startQuad)]
@@ -1289,7 +1285,9 @@
 {/if}
 
 <div
-	class="mx-auto w-full max-w-7xl px-4 sm:px-6 {pages.length === 0 ? 'py-6 sm:py-10' : 'py-4 sm:py-5'}"
+	class="mx-auto w-full max-w-7xl px-4 sm:px-6 {pages.length === 0
+		? 'py-6 sm:py-10'
+		: 'py-4 sm:py-5'}"
 >
 	<!-- Header -->
 	{#if pages.length === 0}
@@ -1349,7 +1347,7 @@
 				: 'border-slate-300 bg-white'}"
 		>
 			<div
-				class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-600/15"
+				class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-600/15 ring-inset"
 			>
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
@@ -1377,8 +1375,9 @@
 				or press
 				<kbd
 					class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700"
-					>Ctrl+V</kbd
 				>
+					Ctrl+V
+				</kbd>
 				to paste a screenshot or image directly
 			</p>
 
@@ -1485,7 +1484,9 @@
 
 		<!-- Quick 3-Step Workflow Guide -->
 		<div class="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-3 sm:grid-cols-3">
-			<div class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+			<div
+				class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+			>
 				<span
 					class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700"
 				>
@@ -1498,7 +1499,9 @@
 					</p>
 				</div>
 			</div>
-			<div class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+			<div
+				class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+			>
 				<span
 					class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700"
 				>
@@ -1512,7 +1515,9 @@
 					</p>
 				</div>
 			</div>
-			<div class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+			<div
+				class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+			>
 				<span
 					class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700"
 				>
@@ -1540,7 +1545,7 @@
 						{activeIndex + 1} / {pages.length}
 					</span>
 					<span
-						class="shrink-0 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20"
+						class="shrink-0 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-600/20 ring-inset"
 					>
 						{roleLabel(activePage.role)}
 					</span>
@@ -1590,7 +1595,9 @@
 								aria-hidden="true"
 							>
 								<path d="M12 20h9" />
-								<path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" />
+								<path
+									d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"
+								/>
 							</svg>
 						</button>
 					{/if}
@@ -1649,7 +1656,8 @@
 						<button
 							type="button"
 							onclick={applyFilterToAllPages}
-							title="Copy {FILTER_PRESETS[activePage.filters.mode].label} filter & sliders to all {pages.length} pages"
+							title="Copy {FILTER_PRESETS[activePage.filters.mode]
+								.label} filter & sliders to all {pages.length} pages"
 							class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700"
 						>
 							<svg
@@ -1700,22 +1708,25 @@
 										<span>Paste image</span>
 										<kbd
 											class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700"
-											>Ctrl+V</kbd
 										>
+											Ctrl+V
+										</kbd>
 									</li>
 									<li class="flex items-center justify-between gap-2">
 										<span>Undo corner move</span>
 										<kbd
 											class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700"
-											>Ctrl+Z</kbd
 										>
+											Ctrl+Z
+										</kbd>
 									</li>
 									<li class="flex items-center justify-between gap-2">
 										<span>Redo corner move</span>
 										<kbd
 											class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700"
-											>Ctrl+Y</kbd
 										>
+											Ctrl+Y
+										</kbd>
 									</li>
 									<li class="flex items-center justify-between gap-2">
 										<span>Add more pages</span>
@@ -1740,7 +1751,8 @@
 					<div class="flex items-center gap-2.5 font-medium">
 						<span class="h-2 w-2 shrink-0 rounded-full bg-indigo-500" aria-hidden="true"></span>
 						<span>
-							ID Front ready — add the back side to print both at true KTP scale on a single A4 page.
+							ID Front ready — add the back side to print both at true KTP scale on a single A4
+							page.
 						</span>
 					</div>
 					<button
@@ -1803,7 +1815,7 @@
 						<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 							<div class="flex items-center gap-2">
 								<span
-									class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-600/15"
+									class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 ring-1 ring-indigo-600/15 ring-inset"
 									aria-hidden="true"
 								>
 									{#if viewMode === 'crop'}
@@ -1927,9 +1939,9 @@
 						{:else}
 							<p class="mb-2.5 px-0.5 text-[11px] text-slate-500">
 								Previewing
-								<strong class="font-semibold text-slate-700"
-									>{FILTER_PRESETS[activePage.filters.mode].label}</strong
-								>. Fine-tune lighting on the right or press
+								<strong class="font-semibold text-slate-700">
+									{FILTER_PRESETS[activePage.filters.mode].label}
+								</strong>. Fine-tune lighting on the right or press
 								<strong class="font-semibold text-slate-700">Compare Original</strong> to check details.
 							</p>
 						{/if}
@@ -2069,7 +2081,7 @@
 								<button
 									type="button"
 									onclick={goToEnhanced}
-									class="group inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-600 via-indigo-600 to-violet-600 px-5 text-[13px] font-semibold text-white shadow-md shadow-indigo-600/25 ring-1 ring-inset ring-white/15 transition-all duration-150 hover:-translate-y-0.5 hover:from-indigo-500 hover:to-violet-500 hover:shadow-lg hover:shadow-indigo-600/30 active:translate-y-0 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none sm:w-auto"
+									class="group inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-600 via-indigo-600 to-violet-600 px-5 text-[13px] font-semibold text-white shadow-md ring-1 shadow-indigo-600/25 ring-white/15 transition-all duration-150 ring-inset hover:-translate-y-0.5 hover:from-indigo-500 hover:to-violet-500 hover:shadow-lg hover:shadow-indigo-600/30 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-0 active:scale-[0.98] sm:w-auto"
 								>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
@@ -2108,7 +2120,7 @@
 									title="Back to Adjust Corners"
 									aria-label="Back to Adjust Corners"
 									onclick={goToCrop}
-									class="group inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-5 text-[13px] font-semibold text-slate-800 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-indigo-50/70 hover:text-indigo-700 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:outline-none sm:w-auto"
+									class="group inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-5 text-[13px] font-semibold text-slate-800 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-indigo-50/70 hover:text-indigo-700 hover:shadow-md focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-0 active:scale-[0.98] sm:w-auto"
 								>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
@@ -2135,7 +2147,9 @@
 				<div class="space-y-4 lg:col-span-5">
 					<!-- Geometry & Filter Controls Card (Scan Filter active by default) -->
 					<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-						<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+						<div
+							class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3"
+						>
 							<div class="inline-flex rounded-xl bg-slate-100 p-1">
 								<button
 									type="button"
@@ -2245,7 +2259,9 @@
 																class="h-3.5 w-3.5"
 																aria-hidden="true"
 															>
-																<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+																<path
+																	d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"
+																/>
 																<polyline points="14 2 14 8 20 8" />
 															</svg>
 														{:else if r.id === 'book'}
@@ -2389,7 +2405,9 @@
 										{/each}
 									</div>
 
-									<p class="rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-600">
+									<p
+										class="rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-600"
+									>
 										{FILTER_PRESETS[activePage.filters.mode].description}
 									</p>
 
@@ -2545,7 +2563,7 @@
 							</div>
 							{#if idFrontCount > 0 && idBackCount > 0}
 								<span
-									class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-600/20"
+									class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-600/20 ring-inset"
 								>
 									Paired A4 Ready
 								</span>

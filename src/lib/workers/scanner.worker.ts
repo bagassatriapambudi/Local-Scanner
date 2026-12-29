@@ -34,7 +34,6 @@ function sanitizeFilename(name: string): string {
 	return cleaned || 'LocalScanner-Document';
 }
 
-
 function ensureOffscreenCanvas(): void {
 	if (typeof OffscreenCanvas === 'undefined') {
 		throw new Error('This browser does not support OffscreenCanvas inside Web Workers.');

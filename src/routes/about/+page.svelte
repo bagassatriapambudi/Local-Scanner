@@ -82,18 +82,18 @@
 			<div class="rounded-xl border border-slate-100 bg-slate-50/80 p-4">
 				<h3 class="text-sm font-semibold text-slate-900">100% Private &amp; Dual-Res Loader</h3>
 				<p class="mt-1 text-xs leading-relaxed text-slate-600">
-					<code>exifImage.ts</code> decodes images upright using EXIF orientation, keeping a fast
-					1300 px preview proxy for smooth corner dragging and a sharp 2400 px working master for
-					exports — strictly in browser memory.
+					<code>exifImage.ts</code> decodes images upright using EXIF orientation, keeping a fast 1300
+					px preview proxy for smooth corner dragging and a sharp 2400 px working master for exports —
+					strictly in browser memory.
 				</p>
 			</div>
 
 			<div class="rounded-xl border border-slate-100 bg-slate-50/80 p-4">
 				<h3 class="text-sm font-semibold text-slate-900">3-Strategy Corner Detection</h3>
 				<p class="mt-1 text-xs leading-relaxed text-slate-600">
-					<code>autoDetect.ts</code> combines border-seeded desk flood-fill, multi-threshold Otsu
-					segmentation, and closed RGB Sobel edges. Every candidate quad is scored against edge
-					gradients, convexity, and interior angles.
+					<code>autoDetect.ts</code> combines border-seeded desk flood-fill, multi-threshold Otsu segmentation,
+					and closed RGB Sobel edges. Every candidate quad is scored against edge gradients, convexity,
+					and interior angles.
 				</p>
 			</div>
 
@@ -101,17 +101,17 @@
 				<h3 class="text-sm font-semibold text-slate-900">Homography, Shadows &amp; Filters</h3>
 				<p class="mt-1 text-xs leading-relaxed text-slate-600">
 					<code>homography.ts</code> solves a 3×3 projective warp with bilinear interpolation, while
-					<code>docFilters.ts</code> removes uneven lighting via a 90th-percentile tile grid,
-					unsharp masking, Bradley–Roth adaptive B/W, and verification watermarks.
+					<code>docFilters.ts</code> removes uneven lighting via a 90th-percentile tile grid, unsharp
+					masking, Bradley–Roth adaptive B/W, and verification watermarks.
 				</p>
 			</div>
 
 			<div class="rounded-xl border border-slate-100 bg-slate-50/80 p-4">
 				<h3 class="text-sm font-semibold text-slate-900">Exact-Scale PDF 1.4 &amp; Book Split</h3>
 				<p class="mt-1 text-xs leading-relaxed text-slate-600">
-					<code>pdfWriter.ts</code> embeds raw JPEG streams with exact millimeter dimensions for A4,
-					F4/Folio (215 × 330 mm), Letter, and paired ISO ID-1 KTP cards (85.6 × 53.98 mm), plus
-					center book splitting and max-KB compression.
+					<code>pdfWriter.ts</code> embeds raw JPEG streams with exact millimeter dimensions for A4, F4/Folio
+					(215 × 330 mm), Letter, and paired ISO ID-1 KTP cards (85.6 × 53.98 mm), plus center book splitting
+					and max-KB compression.
 				</p>
 			</div>
 		</div>
@@ -160,8 +160,7 @@
 			>
 				Local OCR — Image to Text
 			</a>
-			for 100% client-side Indonesian + English OCR. Source code is maintained under the MIT License
-			on
+			for 100% client-side Indonesian + English OCR. Source code is maintained under the MIT License on
 			<a
 				href="https://github.com/bgst-p"
 				target="_blank"

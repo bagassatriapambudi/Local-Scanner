@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Point, Quad } from '#lib/types/scanner.ts';
+	import type { OutputRotation, Point, Quad } from '#lib/types/scanner.ts';
 	import { clampPoint, cloneQuad, isValidConvexQuad, solveHomography } from '#lib/utils/homography.ts';
 
 	interface Props {
@@ -7,6 +7,7 @@
 		imageWidth: number;
 		imageHeight: number;
 		quad: Quad;
+		rotation?: OutputRotation;
 		showBookSplitGuide?: boolean;
 		onchange: (nextQuad: Quad) => void;
 		oncommit: (nextQuad: Quad) => void;
@@ -17,6 +18,7 @@
 		imageWidth,
 		imageHeight,
 		quad,
+		rotation = 0,
 		showBookSplitGuide = false,
 		onchange,
 		oncommit
@@ -45,6 +47,40 @@
 	];
 	const EDGE_LABELS = ['Top edge', 'Right edge', 'Bottom edge', 'Left edge'];
 
+	let rotNorm = $derived.by<OutputRotation>(() => {
+		const r = ((rotation % 360) + 360) % 360;
+		return r === 90 ? 90 : r === 180 ? 180 : r === 270 ? 270 : 0;
+	});
+	let isQuarterTurn = $derived(rotNorm === 90 || rotNorm === 270);
+
+	// Map original normalized coords [0..1] -> rotated display normalized coords [0..1] (CW)
+	function rotatePoint(p: Point, rot: OutputRotation): Point {
+		switch (rot) {
+			case 90:
+				return { x: 1 - p.y, y: p.x };
+			case 180:
+				return { x: 1 - p.x, y: 1 - p.y };
+			case 270:
+				return { x: p.y, y: 1 - p.x };
+			default:
+				return { x: p.x, y: p.y };
+		}
+	}
+
+	// Map rotated display normalized coords [0..1] -> original normalized coords [0..1]
+	function unrotatePoint(p: Point, rot: OutputRotation): Point {
+		switch (rot) {
+			case 90:
+				return { x: p.y, y: 1 - p.x };
+			case 180:
+				return { x: 1 - p.x, y: 1 - p.y };
+			case 270:
+				return { x: 1 - p.y, y: p.x };
+			default:
+				return { x: p.x, y: p.y };
+		}
+	}
+
 	// Load raw image element purely for rendering crisp zoomed pixels inside the magnifier loupe
 	$effect(() => {
 		const url = imageUrl;
@@ -69,11 +105,14 @@
 		return () => observer.disconnect();
 	});
 
+	// Bounding box of the visually rotated image inside the container
 	let imageRect = $derived.by(() => {
 		const pad = 16;
 		const availW = Math.max(40, boxW - pad * 2);
 		const availH = Math.max(40, boxH - pad * 2);
-		const imgAspect = imageWidth / Math.max(1, imageHeight);
+		const displayW = isQuarterTurn ? imageHeight : imageWidth;
+		const displayH = isQuarterTurn ? imageWidth : imageHeight;
+		const imgAspect = displayW / Math.max(1, displayH);
 		const boxAspect = availW / availH;
 
 		let drawW: number;
@@ -94,10 +133,25 @@
 		};
 	});
 
-	function toScreen(p: Point): Point {
+	// Unrotated <img> CSS dimensions & center-aligned position so CSS rotate() matches imageRect exactly
+	let imgStyle = $derived.by(() => {
+		const unrotW = isQuarterTurn ? imageRect.h : imageRect.w;
+		const unrotH = isQuarterTurn ? imageRect.w : imageRect.h;
+		const cx = imageRect.x + imageRect.w / 2;
+		const cy = imageRect.y + imageRect.h / 2;
 		return {
-			x: imageRect.x + p.x * imageRect.w,
-			y: imageRect.y + p.y * imageRect.h
+			left: cx - unrotW / 2,
+			top: cy - unrotH / 2,
+			width: unrotW,
+			height: unrotH
+		};
+	});
+
+	function toScreen(p: Point): Point {
+		const rp = rotatePoint(p, rotNorm);
+		return {
+			x: imageRect.x + rp.x * imageRect.w,
+			y: imageRect.y + rp.y * imageRect.h
 		};
 	}
 
@@ -106,10 +160,11 @@
 		const rect = containerEl.getBoundingClientRect();
 		const lx = clientX - rect.left;
 		const ly = clientY - rect.top;
-		return clampPoint({
+		const rotatedNorm = clampPoint({
 			x: (lx - imageRect.x) / Math.max(1, imageRect.w),
 			y: (ly - imageRect.y) / Math.max(1, imageRect.h)
 		});
+		return clampPoint(unrotatePoint(rotatedNorm, rotNorm));
 	}
 
 	let screenCorners = $derived<[Point, Point, Point, Point]>([
@@ -176,11 +231,12 @@
 		return lines;
 	});
 
-	// Draw zoomed magnifier loupe whenever dragging a corner/edge
+	// Draw zoomed magnifier loupe matching current rotation whenever dragging a corner/edge
 	$effect(() => {
 		const canvas = loupeCanvas;
 		const img = sourceImg;
 		const pt = loupeFocus;
+		const rot = rotNorm;
 		if (!canvas || !img || !pt || !activeDrag) return;
 
 		const ctx = canvas.getContext('2d');
@@ -191,7 +247,6 @@
 		const srcW = img.naturalWidth;
 		const srcH = img.naturalHeight;
 		const sampleSpan = Math.max(48, Math.min(srcW, srcH) / (zoom * 3.1));
-		const half = sampleSpan / 2;
 		const cx = pt.x * srcW;
 		const cy = pt.y * srcH;
 
@@ -199,19 +254,23 @@
 		ctx.fillRect(0, 0, size, size);
 		ctx.imageSmoothingEnabled = true;
 
-		// Destination scale mapping keeps crosshair locked at exact pixel center
+		// Rotate around the sampled focus point so zoomed pixels match the rotated viewport
 		const pxPerSrc = size / sampleSpan;
+		ctx.save();
+		ctx.translate(size / 2, size / 2);
+		ctx.rotate((rot * Math.PI) / 180);
 		ctx.drawImage(
 			img,
 			0,
 			0,
 			srcW,
 			srcH,
-			size / 2 - cx * pxPerSrc,
-			size / 2 - cy * pxPerSrc,
+			-cx * pxPerSrc,
+			-cy * pxPerSrc,
 			srcW * pxPerSrc,
 			srcH * pxPerSrc
 		);
+		ctx.restore();
 
 		// Precision crosshair
 		ctx.strokeStyle = 'rgba(255,255,255,0.9)';
@@ -237,15 +296,12 @@
 		ctx.beginPath();
 		ctx.arc(size / 2, size / 2, 2.5, 0, Math.PI * 2);
 		ctx.fill();
-
-		// Suppress unused var lint if optimized
-		void half;
 	});
 
 	function updateLoupeSide(pt: Point) {
 		loupeFocus = pt;
-		// Dock loupe opposite the active pointer horizontally so fingers never cover it
-		loupeOnRight = pt.x < 0.5;
+		// Dock loupe opposite the active pointer horizontally in rotated screen space
+		loupeOnRight = rotatePoint(pt, rotNorm).x < 0.5;
 	}
 
 	function startCornerDrag(index: 0 | 1 | 2 | 3, event: PointerEvent) {
@@ -320,8 +376,11 @@
 		else return;
 
 		event.preventDefault();
+		// Apply nudge in rotated screen space so arrow keys always match what the user sees
+		const currentRot = rotatePoint(quad[index], rotNorm);
+		const nextRot = clampPoint({ x: currentRot.x + dx, y: currentRot.y + dy });
 		const next = cloneQuad(quad);
-		next[index] = clampPoint({ x: quad[index].x + dx, y: quad[index].y + dy });
+		next[index] = clampPoint(unrotatePoint(nextRot, rotNorm));
 		if (isValidConvexQuad(next, 0.006)) {
 			onchange(next);
 			oncommit(next);
@@ -337,7 +396,7 @@
 		src={imageUrl}
 		alt="Document source for corner adjustment"
 		class="pointer-events-none absolute object-contain"
-		style="left: {imageRect.x}px; top: {imageRect.y}px; width: {imageRect.w}px; height: {imageRect.h}px;"
+		style="left: {imgStyle.left}px; top: {imgStyle.top}px; width: {imgStyle.width}px; height: {imgStyle.height}px; transform: rotate({rotNorm}deg); transform-origin: center;"
 		draggable="false"
 	/>
 
@@ -371,8 +430,8 @@
 			stroke-linejoin="round"
 		/>
 
-		<!-- Edge midpoint drag pills -->
-		{#each screenMidpoints as mp, i (i)}
+			<!-- Edge midpoint drag pills -->
+		    {#each screenMidpoints as mp, i (i)}
 			{const edgeIdx = $derived(i as 0 | 1 | 2 | 3)}
 			{const angleDeg = $derived(
 				(Math.atan2(
@@ -382,6 +441,7 @@
 					180) /
 					Math.PI
 			)}
+
 			<g
 				role="button"
 				tabindex="0"
@@ -411,6 +471,7 @@
 		{#each screenCorners as pt, i (i)}
 			{const cornerIdx = $derived(i as 0 | 1 | 2 | 3)}
 			{const isActive = $derived(activeDrag?.kind === 'corner' && activeDrag.index === cornerIdx)}
+
 			<g
 				role="button"
 				tabindex="0"
@@ -448,14 +509,14 @@
 		</div>
 	{/if}
 
-	<!-- Subtle corner helper hint -->
-	<div
-		class="pointer-events-none absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-200/85"
-	>
-		{#if showBookSplitGuide}
+	<!-- Optional book split status pill -->
+	{#if showBookSplitGuide}
+		<div
+			class="pointer-events-none absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-200/85"
+		>
 			<span class="rounded-md bg-amber-500/90 px-2 py-1 text-slate-950 shadow-xs">
 				Center spine split active
 			</span>
-		{/if}
-	</div>
+		</div>
+	{/if}
 </div>

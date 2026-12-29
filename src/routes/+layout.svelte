@@ -31,7 +31,7 @@
 				<div class="flex items-center gap-2">
 					<span class="text-base font-bold tracking-tight">LocalScanner</span>
 					<span
-						class="hidden rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-600/15 sm:inline-block"
+						class="hidden rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-600 ring-1 ring-indigo-600/15 ring-inset sm:inline-block"
 					>
 						Pure TS
 					</span>

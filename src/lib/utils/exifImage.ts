@@ -233,4 +233,3 @@ export function sanitizeBaseFilename(name: string): string {
 		.trim();
 	return cleaned || 'LocalScanner-Document';
 }
-
