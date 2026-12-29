@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tick, untrack } from 'svelte';
+
 	interface Props {
 		open: boolean;
 		oncapture: (file: File) => void;
@@ -8,79 +10,208 @@
 	let { open, oncapture, onclose }: Props = $props();
 
 	let videoEl = $state<HTMLVideoElement | null>(null);
-	let stream = $state<MediaStream | null>(null);
+	let videoReady = $state(false);
+	let isStarting = $state(false);
+	let activeStream: MediaStream | null = null;
+	let startSeq = 0;
+
 	let errorMsg = $state<string | null>(null);
 	let facingMode = $state<'environment' | 'user'>('environment');
+	let videoDevices = $state<MediaDeviceInfo[]>([]);
+	let selectedDeviceId = $state('');
 	let guide = $state<'none' | 'a4' | 'id'>('a4');
-	let hasMultipleCameras = $state(false);
 	let busy = $state(false);
 
 	function stopStream() {
-		if (stream) {
-			stream.getTracks().forEach((t) => t.stop());
-			stream = null;
+		startSeq += 1;
+		if (activeStream) {
+			activeStream.getTracks().forEach((t) => t.stop());
+			activeStream = null;
 		}
+		videoReady = false;
+		isStarting = false;
 		if (videoEl) {
 			videoEl.srcObject = null;
 		}
 	}
 
-	async function startCamera(mode: 'environment' | 'user') {
-		stopStream();
-		errorMsg = null;
-
-		if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-			errorMsg = 'Camera API is unavailable in this browser context (HTTPS or localhost required).';
-			return;
+	async function requestCameraStream(options: {
+		deviceId?: string;
+		mode: 'environment' | 'user';
+	}): Promise<MediaStream> {
+		if (options.deviceId) {
+			try {
+				return await navigator.mediaDevices.getUserMedia({
+					video: {
+						deviceId: { exact: options.deviceId },
+						width: { ideal: 1920 },
+						height: { ideal: 1080 }
+					},
+					audio: false
+				});
+			} catch (err) {
+				if (err instanceof DOMException && err.name === 'OverconstrainedError') {
+					try {
+						return await navigator.mediaDevices.getUserMedia({
+							video: { deviceId: { exact: options.deviceId } },
+							audio: false
+						});
+					} catch {
+						return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+					}
+				}
+				throw err;
+			}
 		}
 
 		try {
-			const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
-			hasMultipleCameras = devices.filter((d) => d.kind === 'videoinput').length > 1;
-
-			const media = await navigator.mediaDevices.getUserMedia({
+			return await navigator.mediaDevices.getUserMedia({
 				video: {
-					facingMode: { ideal: mode },
+					facingMode: { ideal: options.mode },
 					width: { ideal: 1920 },
 					height: { ideal: 1080 }
 				},
 				audio: false
 			});
+		} catch (err) {
+			if (err instanceof DOMException && err.name === 'OverconstrainedError') {
+				return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+			}
+			throw err;
+		}
+	}
 
-			if (!open) {
+	async function refreshVideoDevices(currentStream: MediaStream, seq: number) {
+		const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+		if (seq !== startSeq) return;
+		const inputs = devices.filter((d) => d.kind === 'videoinput');
+		videoDevices = inputs;
+
+		const trackDeviceId = currentStream.getVideoTracks()[0]?.getSettings().deviceId;
+		if (trackDeviceId && inputs.some((d) => d.deviceId === trackDeviceId)) {
+			selectedDeviceId = trackDeviceId;
+		} else if (!selectedDeviceId && inputs[0]?.deviceId) {
+			selectedDeviceId = inputs[0].deviceId;
+		}
+	}
+
+	async function startCamera(options?: { deviceId?: string; mode?: 'environment' | 'user' }) {
+		const targetMode = options?.mode ?? facingMode;
+		const targetDeviceId = options?.deviceId;
+
+		stopStream();
+		const seq = startSeq;
+		errorMsg = null;
+		isStarting = true;
+
+		if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+			isStarting = false;
+			errorMsg = 'Camera API is unavailable in this browser context (HTTPS or localhost required).';
+			return;
+		}
+
+		try {
+			const media = await requestCameraStream({
+				deviceId: targetDeviceId,
+				mode: targetMode
+			});
+
+			if (seq !== startSeq || !open) {
 				media.getTracks().forEach((t) => t.stop());
 				return;
 			}
 
-			stream = media;
+			activeStream = media;
+
+			if (!videoEl) await tick();
+			if (seq !== startSeq || !open) {
+				stopStream();
+				return;
+			}
+
 			if (videoEl) {
 				videoEl.srcObject = media;
 				await videoEl.play().catch(() => {});
+				if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+					videoReady = true;
+				}
 			}
+
+			isStarting = false;
+			await refreshVideoDevices(media, seq);
 		} catch (err) {
-			errorMsg =
-				err instanceof Error
-					? `Unable to access camera: ${err.message}`
-					: 'Camera permission was denied or no camera was found.';
+			if (seq !== startSeq) return;
+			isStarting = false;
+
+			if (videoDevices.length === 0) {
+				const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+				const inputs = devices.filter((d) => d.kind === 'videoinput');
+				if (inputs.some((d) => d.deviceId)) {
+					videoDevices = inputs;
+				}
+			}
+
+			if (
+				err instanceof DOMException &&
+				(err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')
+			) {
+				errorMsg =
+					'Camera permission was denied. Please allow camera access in your browser settings and retry.';
+			} else if (err instanceof DOMException && err.name === 'NotReadableError') {
+				errorMsg =
+					'This camera is already in use by another app or browser tab. Close it or choose another camera.';
+			} else {
+				errorMsg =
+					err instanceof Error
+						? `Unable to access camera: ${err.message}`
+						: 'Camera permission was denied or no camera was found.';
+			}
 		}
 	}
 
 	$effect(() => {
-		if (open) {
-			void startCamera(facingMode);
-			return () => stopStream();
-		} else {
-			stopStream();
-		}
+		const isOpen = open;
+		untrack(() => {
+			if (isOpen) {
+				void startCamera({ deviceId: selectedDeviceId || undefined, mode: facingMode });
+			} else {
+				stopStream();
+			}
+		});
+		return () => {
+			untrack(() => stopStream());
+		};
 	});
 
-	async function switchCamera() {
-		facingMode = facingMode === 'environment' ? 'user' : 'environment';
-		await startCamera(facingMode);
+	function switchCamera() {
+		if (videoDevices.length > 1) {
+			const currentIdx = videoDevices.findIndex((d) => d.deviceId === selectedDeviceId);
+			const nextDevice = videoDevices[(currentIdx + 1) % videoDevices.length];
+			selectedDeviceId = nextDevice.deviceId;
+			void startCamera({ deviceId: nextDevice.deviceId });
+			return;
+		}
+		const nextMode = facingMode === 'environment' ? 'user' : 'environment';
+		facingMode = nextMode;
+		void startCamera({ mode: nextMode });
+	}
+
+	function handleDeviceChange(event: Event) {
+		const select = event.currentTarget as HTMLSelectElement;
+		const nextId = select.value;
+		if (!nextId) return;
+		selectedDeviceId = nextId;
+		void startCamera({ deviceId: nextId });
+	}
+
+	function handleVideoLoaded() {
+		if (videoEl && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+			videoReady = true;
+		}
 	}
 
 	function captureFrame() {
-		if (!videoEl || !stream || busy) return;
+		if (!videoEl || !activeStream || busy) return;
 		const vw = videoEl.videoWidth;
 		const vh = videoEl.videoHeight;
 		if (!vw || !vh) return;
@@ -149,15 +280,32 @@
 						<p class="max-w-md text-sm text-rose-300">{errorMsg}</p>
 						<button
 							type="button"
-							onclick={() => startCamera(facingMode)}
+							onclick={() =>
+								void startCamera({ deviceId: selectedDeviceId || undefined, mode: facingMode })}
 							class="rounded-lg bg-slate-800 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-slate-700"
 						>
 							Retry Camera
 						</button>
 					</div>
 				{:else}
-					<video bind:this={videoEl} autoplay playsinline muted class="h-full w-full object-contain"
+					<video
+						bind:this={videoEl}
+						autoplay
+						playsinline
+						muted
+						onloadedmetadata={handleVideoLoaded}
+						oncanplay={handleVideoLoaded}
+						onplaying={handleVideoLoaded}
+						class="h-full w-full object-contain"
 					></video>
+
+					{#if !videoReady}
+						<div
+							class="pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-medium text-slate-300"
+						>
+							{isStarting ? 'Starting camera...' : 'Waiting for video signal...'}
+						</div>
+					{/if}
 
 					<!-- Framing guide overlays -->
 					{#if guide === 'a4'}
@@ -196,8 +344,20 @@
 					{/each}
 				</div>
 
-				<div class="flex items-center gap-2">
-					{#if hasMultipleCameras}
+				<div class="flex flex-wrap items-center gap-2">
+					{#if videoDevices.length > 1}
+						<select
+							aria-label="Select camera"
+							value={selectedDeviceId}
+							onchange={handleDeviceChange}
+							class="max-w-44 truncate rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs font-medium text-slate-200 focus:border-indigo-500 focus:outline-none"
+						>
+							{#each videoDevices as device, i (device.deviceId || i)}
+								<option value={device.deviceId}>
+									{device.label || `Camera ${i + 1}`}
+								</option>
+							{/each}
+						</select>
 						<button
 							type="button"
 							onclick={switchCamera}
@@ -208,7 +368,7 @@
 					{/if}
 					<button
 						type="button"
-						disabled={!stream || busy}
+						disabled={!videoReady || busy}
 						onclick={captureFrame}
 						class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
 					>
