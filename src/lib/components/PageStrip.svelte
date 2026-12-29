@@ -11,6 +11,8 @@
 		onremove: (id: string) => void;
 		onadd: () => void;
 		onclear: () => void;
+		oncamera?: () => void;
+		oncameramobile?: () => void;
 	}
 
 	let {
@@ -22,7 +24,9 @@
 		onrotate,
 		onremove,
 		onadd,
-		onclear
+		onclear,
+		oncamera,
+		oncameramobile
 	}: Props = $props();
 
 	let dragFromIndex = $state<number | null>(null);
@@ -80,18 +84,70 @@
 			</span>
 		</div>
 
-		<div class="flex items-center gap-2">
+		<div class="flex flex-wrap items-center gap-2">
+			{#if oncameramobile}
+				<button
+					type="button"
+					onclick={oncameramobile}
+					class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 md:hidden"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						class="h-3.5 w-3.5 text-slate-500"
+						aria-hidden="true"
+					>
+						<path
+							d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
+						/>
+						<circle cx="12" cy="13" r="3" />
+					</svg>
+					<span>Take Photo</span>
+				</button>
+			{/if}
+
+			{#if oncamera}
+				<button
+					type="button"
+					onclick={oncamera}
+					class="hidden cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 md:inline-flex"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						class="h-3.5 w-3.5 text-slate-500"
+						aria-hidden="true"
+					>
+						<path
+							d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
+						/>
+						<circle cx="12" cy="13" r="3" />
+					</svg>
+					<span>Take Photo</span>
+				</button>
+			{/if}
+
 			<button
 				type="button"
 				onclick={onadd}
-				class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+				class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
 			>
 				<span>+ Add Pages</span>
 			</button>
 			<button
 				type="button"
 				onclick={onclear}
-				class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50"
+				class="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50"
 			>
 				Clear All
 			</button>
@@ -213,19 +269,5 @@
 				</div>
 			</div>
 		{/each}
-
-		<!-- Quick add tile -->
-		<button
-			type="button"
-			onclick={onadd}
-			class="flex w-28 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-3 text-slate-500 transition hover:border-indigo-400 hover:bg-indigo-50/40 hover:text-indigo-700"
-		>
-			<span
-				class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-lg shadow-xs"
-			>
-				+
-			</span>
-			<span class="text-[11px] font-semibold">Add Page</span>
-		</button>
 	</div>
 </section>
