@@ -1,85 +1,67 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import './layout.css';
+	import favicon from '#lib/assets/Logo.webp';
+	import type { LayoutProps } from './$types';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import './layout.css';
 
-	let { children }: { children: Snippet } = $props();
+	let { children }: LayoutProps = $props();
 
-	let isAbout = $derived(page.url.pathname.startsWith('/about'));
+	function normalizePath(path: string): string {
+		return path.replace(/\/+$/, '');
+	}
+
+	let isHome = $derived(normalizePath(page.url.pathname) === normalizePath(resolve('/')));
+	let isAbout = $derived(normalizePath(page.url.pathname) === normalizePath(resolve('/about')));
 </script>
 
+<svelte:head>
+	<link rel="icon" href={favicon} />
+	<title>LocalScanner — Document Scanner</title>
+	<meta
+		name="description"
+		content="Flatten skewed document photos, remove shadows, scan KTP/ID cards to true-scale A4, and export crisp PDFs or ZIPs directly in your browser using Pure TypeScript."
+	/>
+</svelte:head>
 
-<div class="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-	<header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-		<div class="mx-auto flex max-w-360 items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
-			<a href={resolve('/')} class="flex items-center gap-2.5 text-slate-900 transition hover:opacity-90">
-				<span
-					class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs"
-				>
-					<svg
-						class="h-5 w-5"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.1"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
+<div class="flex min-h-screen flex-col bg-slate-50/70 text-slate-900">
+	<header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+		<nav class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+			<a href={resolve('/')} class="group flex items-center gap-2.5 text-slate-900 transition">
+				<div class="flex items-center gap-2">
+					<span class="text-base font-bold tracking-tight">LocalScanner</span>
+					<span
+						class="hidden rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-600/15 sm:inline-block"
 					>
-						<path d="M4 8V6a2 2 0 0 1 2-2h2" />
-						<path d="M20 8V6a2 2 0 0 0-2-2h-2" />
-						<path d="M4 16v2a2 2 0 0 0 2 2h2" />
-						<path d="M20 16v2a2 2 0 0 1-2 2h-2" />
-						<path d="M7 12h10" />
-					</svg>
-				</span>
-				<span class="leading-tight">
-					<span class="block text-sm font-bold tracking-tight sm:text-base">LocalScanner</span>
-					<span class="hidden text-[11px] font-medium text-slate-500 sm:block">
-						Client-Side Document Scanner • Pure TypeScript
+						Pure TS
 					</span>
-				</span>
+				</div>
 			</a>
 
-			<div class="flex items-center gap-2 sm:gap-3">
-				<span
-					class="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 md:inline-flex"
+			<div class="flex items-center gap-1.5">
+				<a
+					href={resolve('/')}
+					aria-current={isHome ? 'page' : undefined}
+					class="rounded-lg px-3.5 py-1.5 text-sm font-medium transition {isHome
+						? 'bg-slate-900 text-white shadow-sm'
+						: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}"
 				>
-					<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-					100% Local • Zero Upload
-				</span>
-
-				<nav class="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
-					<a
-						href={resolve('/')}
-						class="rounded-md px-3 py-1.5 transition {!isAbout
-							? 'bg-white text-slate-900 shadow-xs'
-							: 'text-slate-600 hover:text-slate-900'}"
-					>
-						Scanner
-					</a>
-					<a
-						href={resolve('/about')}
-						class="rounded-md px-3 py-1.5 transition {isAbout
-							? 'bg-white text-slate-900 shadow-xs'
-							: 'text-slate-600 hover:text-slate-900'}"
-					>
-						About
-					</a>
-				</nav>
+					Scanner
+				</a>
+				<a
+					href={resolve('/about')}
+					aria-current={isAbout ? 'page' : undefined}
+					class="rounded-lg px-3.5 py-1.5 text-sm font-medium transition {isAbout
+						? 'bg-slate-900 text-white shadow-sm'
+						: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}"
+				>
+					About
+				</a>
 			</div>
-		</div>
+		</nav>
 	</header>
 
 	<main class="flex-1">
 		{@render children()}
 	</main>
-
-	<footer
-		class="border-t border-slate-200/70 bg-white px-4 py-3 text-center text-xs text-slate-500"
-	>
-		All perspective warping, shadow removal, filtering, and PDF/ZIP exports run locally in your
-		browser. Zero files ever leave your device.
-	</footer>
 </div>
