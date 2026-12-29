@@ -69,7 +69,7 @@
 	let pages = $state<ScanPage[]>([]);
 	let activeId = $state<string | null>(null);
 	let viewMode = $state<'crop' | 'enhanced'>('crop');
-	let controlTab = $state<ControlTab>('page');
+	let controlTab = $state<ControlTab>('filter');
 	let compareOriginal = $state(false);
 	let dragOverWindow = $state(false);
 	let loadingFiles = $state(false);
@@ -162,7 +162,6 @@
 
 	function goToCrop() {
 		viewMode = 'crop';
-		controlTab = 'page';
 		compareOriginal = false;
 	}
 
@@ -949,6 +948,7 @@
 		activeId = null;
 		lastExportResult = null;
 		goToCrop();
+		controlTab = 'filter';
 		errorMessage = null;
 		dismissToast();
 	}
@@ -1799,47 +1799,47 @@
 				<!-- Left Column: Sequential Canvas Stage -->
 				<div class="space-y-4 lg:col-span-7">
 					<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-						<!-- Clickable 2-Step Header + Context Actions -->
+						<!-- Static Stage Title + Context Actions (no top switcher) -->
 						<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-							<div class="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1">
-								<button
-									type="button"
-									aria-current={viewMode === 'crop' ? 'step' : undefined}
-									onclick={goToCrop}
-									class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition {viewMode ===
-									'crop'
-										? 'bg-white text-slate-900 shadow-xs'
-										: 'text-slate-600 hover:text-slate-900'}"
+							<div class="flex items-center gap-2">
+								<span
+									class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-600/15"
+									aria-hidden="true"
 								>
-									<span
-										class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold {viewMode ===
-										'crop'
-											? 'bg-indigo-600 text-white'
-											: 'bg-emerald-100 text-emerald-700'}"
-									>
-										{viewMode === 'crop' ? '1' : '✓'}
-									</span>
-									<span>Adjust Corners</span>
-								</button>
-								<button
-									type="button"
-									aria-current={viewMode === 'enhanced' ? 'step' : undefined}
-									onclick={goToEnhanced}
-									class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition {viewMode ===
-									'enhanced'
-										? 'bg-white text-slate-900 shadow-xs'
-										: 'text-slate-600 hover:text-slate-900'}"
-								>
-									<span
-										class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold {viewMode ===
-										'enhanced'
-											? 'bg-indigo-600 text-white'
-											: 'bg-slate-200 text-slate-600'}"
-									>
-										2
-									</span>
-									<span>Enhanced Preview</span>
-								</button>
+									{#if viewMode === 'crop'}
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											class="h-3.5 w-3.5"
+										>
+											<path d="M6 2v14a2 2 0 0 0 2 2h14" />
+											<path d="M18 22V8a2 2 0 0 0-2-2H2" />
+										</svg>
+									{:else}
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											class="h-3.5 w-3.5"
+										>
+											<path
+												d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+											/>
+										</svg>
+									{/if}
+								</span>
+								<h2 class="text-sm font-bold text-slate-900">
+									{viewMode === 'crop' ? 'Adjust Corners' : 'Enhanced Preview'}
+								</h2>
 							</div>
 
 							{#if viewMode === 'crop'}
@@ -2010,9 +2010,9 @@
 							{/if}
 						</div>
 
-						<!-- Stage Footer Status, Rotation & Step Navigation (Back replaces Enhanced Preview in place) -->
+						<!-- Stage Footer Status, Rotation & Upgraded Step Navigation -->
 						<div
-							class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3"
+							class="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5"
 						>
 							<div class="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
 								{#if processingIds[activePage.id]}
@@ -2069,8 +2069,23 @@
 								<button
 									type="button"
 									onclick={goToEnhanced}
-									class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-transparent bg-indigo-600 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+									class="group inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-600 via-indigo-600 to-violet-600 px-5 text-[13px] font-semibold text-white shadow-md shadow-indigo-600/25 ring-1 ring-inset ring-white/15 transition-all duration-150 hover:-translate-y-0.5 hover:from-indigo-500 hover:to-violet-500 hover:shadow-lg hover:shadow-indigo-600/30 active:translate-y-0 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none sm:w-auto"
 								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										class="h-4 w-4 text-indigo-100"
+										aria-hidden="true"
+									>
+										<path
+											d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+										/>
+									</svg>
 									<span>Enhanced Preview</span>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
@@ -2080,7 +2095,7 @@
 										stroke-width="2.2"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-										class="h-3.5 w-3.5"
+										class="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
 										aria-hidden="true"
 									>
 										<path d="M5 12h14" />
@@ -2090,8 +2105,10 @@
 							{:else}
 								<button
 									type="button"
+									title="Back to Adjust Corners"
+									aria-label="Back to Adjust Corners"
 									onclick={goToCrop}
-									class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:outline-none"
+									class="group inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-5 text-[13px] font-semibold text-slate-800 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-indigo-50/70 hover:text-indigo-700 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:outline-none sm:w-auto"
 								>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
@@ -2101,7 +2118,7 @@
 										stroke-width="2.2"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-										class="h-3.5 w-3.5"
+										class="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5"
 										aria-hidden="true"
 									>
 										<path d="M19 12H5" />
@@ -2116,7 +2133,7 @@
 
 				<!-- Right Column: Controls & Export Cards -->
 				<div class="space-y-4 lg:col-span-5">
-					<!-- Geometry & Filter Controls Card (No numbers on switch tabs) -->
+					<!-- Geometry & Filter Controls Card (Scan Filter active by default) -->
 					<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
 						<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
 							<div class="inline-flex rounded-xl bg-slate-100 p-1">
@@ -2146,13 +2163,7 @@
 								</button>
 								<button
 									type="button"
-									onclick={() => {
-										if (viewMode === 'crop') {
-											goToEnhanced();
-										} else {
-											controlTab = 'filter';
-										}
-									}}
+									onclick={() => (controlTab = 'filter')}
 									class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition {controlTab ===
 									'filter'
 										? 'bg-white text-slate-900 shadow-xs'
