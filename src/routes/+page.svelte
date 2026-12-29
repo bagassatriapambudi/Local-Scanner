@@ -61,7 +61,7 @@
 	let pages = $state<ScanPage[]>([]);
 	let activeId = $state<string | null>(null);
 	let viewMode = $state<'crop' | 'enhanced'>('crop');
-	let controlTab = $state<ControlTab>('filter');
+	let controlTab = $state<ControlTab>('page');
 	let compareOriginal = $state(false);
 	let dragOverWindow = $state(false);
 	let loadingFiles = $state(false);
@@ -139,6 +139,20 @@
 				f.bwSensitivity !== (preset.bwSensitivity ?? DEFAULT_FILTERS.bwSensitivity))
 		);
 	});
+
+	function goToCrop() {
+		viewMode = 'crop';
+		controlTab = 'page';
+		compareOriginal = false;
+	}
+
+	function goToEnhanced() {
+		if (!activePage) return;
+		viewMode = 'enhanced';
+		controlTab = 'filter';
+		compareOriginal = false;
+		if (activePage.dirty) scheduleProcessPage(activePage.id, 0);
+	}
 
 	function roleLabel(role: ScanRole): string {
 		switch (role) {
@@ -525,7 +539,10 @@
 				void dispatchAutoDetect(id, loaded.previewImageData);
 			}
 
-			if (options?.switchToEnhanced) viewMode = 'enhanced';
+			if (options?.switchToEnhanced) {
+				viewMode = 'enhanced';
+				controlTab = 'filter';
+			}
 			if (skipped > 0) {
 				showToast(
 					`Added ${addedCount} image(s); skipped ${skipped} unsupported file(s).`,
@@ -546,8 +563,12 @@
 		try {
 			const file = await createSampleDocumentFile();
 			await addFiles([file]);
-			viewMode = 'crop';
-			showToast('Sample invoice loaded — inspect detected corners or switch to Enhanced Preview.', 'info', 3600);
+			goToCrop();
+			showToast(
+				'Sample invoice loaded — adjust corners if needed, then click Enhanced Preview.',
+				'info',
+				3600
+			);
 		} catch (err) {
 			showToast(err instanceof Error ? err.message : 'Failed to generate sample.', 'error');
 		} finally {
@@ -566,6 +587,7 @@
 				filename: 'Sample-ID-Card-A4',
 				idCardLayout: 'paired-a4'
 			};
+			goToCrop();
 			showToast('Loaded sample front & back ID cards (try Export → Paired A4).', 'info', 4000);
 		} catch (err) {
 			showToast(err instanceof Error ? err.message : 'Failed to generate ID sample.', 'error');
@@ -871,8 +893,7 @@
 		pages = [];
 		activeId = null;
 		lastExportResult = null;
-		viewMode = 'crop';
-		compareOriginal = false;
+		goToCrop();
 		errorMessage = null;
 		dismissToast();
 	}
@@ -1314,13 +1335,27 @@
 					onclick={() => mobileCamInputEl?.click()}
 					class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 md:hidden"
 				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						class="h-4 w-4 text-slate-500"
+						aria-hidden="true"
+					>
+						<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+						<circle cx="12" cy="13" r="3" />
+					</svg>
 					<span>Take Photo</span>
 				</button>
 
 				<button
 					type="button"
 					onclick={() => (cameraOpen = true)}
-					class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+					class="hidden cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 md:inline-flex"
 				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -1336,8 +1371,7 @@
 						<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
 						<circle cx="12" cy="13" r="3" />
 					</svg>
-					<span class="md:hidden">Camera</span>
-					<span class="hidden md:inline">Use Camera</span>
+					<span>Take Photo</span>
 				</button>
 
 				<button
@@ -1432,8 +1466,8 @@
 
 					<button
 						type="button"
-						onclick={() => (controlTab = 'filter')}
-						title="Click to adjust scan filter"
+						onclick={goToEnhanced}
+						title="Click to preview & adjust scan filter"
 						class="cursor-pointer rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
 					>
 						{FILTER_PRESETS[activePage.filters.mode].label}
@@ -1506,16 +1540,44 @@
 					<button
 						type="button"
 						onclick={() => mobileCamInputEl?.click()}
-						class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 md:hidden"
+						class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 md:hidden"
 					>
-						Camera
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							class="h-3.5 w-3.5 text-slate-500"
+							aria-hidden="true"
+						>
+							<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+							<circle cx="12" cy="13" r="3" />
+						</svg>
+						<span>Take Photo</span>
 					</button>
 					<button
 						type="button"
 						onclick={() => (cameraOpen = true)}
-						class="hidden cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 md:inline-flex"
+						class="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 md:inline-flex"
 					>
-						Camera
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							class="h-3.5 w-3.5 text-slate-500"
+							aria-hidden="true"
+						>
+							<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+							<circle cx="12" cy="13" r="3" />
+						</svg>
+						<span>Take Photo</span>
 					</button>
 				</div>
 			</div>
@@ -1532,7 +1594,7 @@
 				</div>
 			{/if}
 
-			<!-- Queue Strip (placed right below the top bar like Local OCR) -->
+			<!-- Queue Strip -->
 			<PageStrip
 				{pages}
 				activeId={activePage.id}
@@ -1540,6 +1602,10 @@
 				onselect={(id: string) => {
 					activeId = id;
 					compareOriginal = false;
+					const target = pages.find((p) => p.id === id);
+					if (viewMode === 'enhanced' && target?.dirty) {
+						scheduleProcessPage(id, 0);
+					}
 				}}
 				onmove={movePage}
 				onrotate={(id: string) => rotatePageById(id, 90)}
@@ -1550,43 +1616,27 @@
 
 			<!-- Main Side-by-Side Workspace -->
 			<div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-				<!-- Left Column: Canvas Stage -->
+				<!-- Left Column: Sequential Canvas Stage -->
 				<div class="space-y-4 lg:col-span-7">
 					<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-						<!-- Stage Header Controls -->
-						<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-							<div class="inline-flex rounded-xl bg-slate-100 p-1">
-								<button
-									type="button"
-									onclick={() => {
-										viewMode = 'crop';
-										compareOriginal = false;
-									}}
-									class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition {viewMode ===
-									'crop'
-										? 'bg-white text-slate-900 shadow-xs'
-										: 'text-slate-600 hover:text-slate-900'}"
-								>
-									1. Adjust Corners
-								</button>
-								<button
-									type="button"
-									onclick={() => {
-										viewMode = 'enhanced';
-										compareOriginal = false;
-										if (activePage.dirty) scheduleProcessPage(activePage.id, 0);
-									}}
-									class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition {viewMode ===
-									'enhanced'
-										? 'bg-white text-slate-900 shadow-xs'
-										: 'text-slate-600 hover:text-slate-900'}"
-								>
-									2. Enhanced Preview
-								</button>
-							</div>
+						<!-- Step Header -->
+						<div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+							{#if viewMode === 'crop'}
+								<div class="flex items-center gap-2.5">
+									<span
+										class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[11px] font-bold text-white shadow-xs"
+									>
+										1
+									</span>
+									<div>
+										<h2 class="text-sm leading-tight font-bold text-slate-900">Adjust Corners</h2>
+										<p class="text-[11px] leading-tight text-slate-500">
+											Step 1 of 2 · Fit document edges &amp; page type
+										</p>
+									</div>
+								</div>
 
-							<div class="flex flex-wrap items-center gap-1.5">
-								{#if viewMode === 'crop'}
+								<div class="flex flex-wrap items-center gap-1.5">
 									<button
 										type="button"
 										disabled={activePage.quadHistory.length === 0}
@@ -1619,7 +1669,45 @@
 									>
 										Full Frame
 									</button>
-								{:else}
+								</div>
+							{:else}
+								<div class="flex items-center gap-2.5">
+									<button
+										type="button"
+										onclick={goToCrop}
+										class="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
+									>
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2.2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											class="h-3.5 w-3.5"
+											aria-hidden="true"
+										>
+											<path d="M19 12H5" />
+											<path d="m12 19-7-7 7-7" />
+										</svg>
+										<span>Back</span>
+									</button>
+									<span class="h-5 w-px bg-slate-200" aria-hidden="true"></span>
+									<span
+										class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[11px] font-bold text-white shadow-xs"
+									>
+										2
+									</span>
+									<div>
+										<h2 class="text-sm leading-tight font-bold text-slate-900">Enhanced Preview</h2>
+										<p class="text-[11px] leading-tight text-slate-500">
+											Step 2 of 2 · Review &amp; refine filter
+										</p>
+									</div>
+								</div>
+
+								<div class="flex flex-wrap items-center gap-1.5">
 									<button
 										type="button"
 										onpointerdown={() => (compareOriginal = true)}
@@ -1640,8 +1728,18 @@
 									>
 										{compareOriginal ? 'Showing Original' : 'Compare Original'}
 									</button>
-								{/if}
-							</div>
+								</div>
+							{/if}
+						</div>
+
+						<!-- 2-Step Progress Bar -->
+						<div class="mb-3 grid grid-cols-2 gap-1.5" aria-hidden="true">
+							<div class="h-1 rounded-full bg-indigo-600 transition-colors"></div>
+							<div
+								class="h-1 rounded-full transition-colors {viewMode === 'enhanced'
+									? 'bg-indigo-600'
+									: 'bg-slate-200'}"
+							></div>
 						</div>
 
 						<!-- Canvas Viewport -->
@@ -1699,7 +1797,7 @@
 							{/if}
 						</div>
 
-						<!-- Stage Footer Status & Quick Rotation -->
+						<!-- Stage Footer Status, Rotation & Step Action -->
 						<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
 							<div class="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
 								{#if processingIds[activePage.id]}
@@ -1724,58 +1822,125 @@
 										</span>
 									{/if}
 								{/if}
+
+								{#if viewMode === 'crop'}
+									<div class="ml-1 flex items-center gap-1">
+										<button
+											type="button"
+											onclick={() => rotatePageById(activePage.id, -90)}
+											title="Rotate 90° counter-clockwise"
+											class="cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50"
+										>
+											↺ 90°
+										</button>
+										<button
+											type="button"
+											onclick={() => rotatePageById(activePage.id, 90)}
+											title="Rotate 90° clockwise"
+											class="cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50"
+										>
+											↻ 90°
+										</button>
+									</div>
+								{/if}
 							</div>
 
-							<div class="flex flex-wrap items-center gap-1.5">
+							{#if viewMode === 'crop'}
 								<button
 									type="button"
-									onclick={() => rotatePageById(activePage.id, -90)}
-									title="Rotate 90° counter-clockwise"
-									class="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50"
+									onclick={goToEnhanced}
+									class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
 								>
-									↺ 90°
+									<span>Enhanced Preview</span>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2.2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										class="h-3.5 w-3.5"
+										aria-hidden="true"
+									>
+										<path d="M5 12h14" />
+										<path d="m12 5 7 7-7 7" />
+									</svg>
 								</button>
-								<button
-									type="button"
-									onclick={() => rotatePageById(activePage.id, 90)}
-									title="Rotate 90° clockwise"
-									class="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50"
-								>
-									↻ 90°
-								</button>
-							</div>
+							{:else}
+								<div class="flex flex-wrap items-center gap-1.5">
+									<button
+										type="button"
+										onclick={() => rotatePageById(activePage.id, -90)}
+										title="Rotate 90° counter-clockwise"
+										class="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50"
+									>
+										↺ 90°
+									</button>
+									<button
+										type="button"
+										onclick={() => rotatePageById(activePage.id, 90)}
+										title="Rotate 90° clockwise"
+										class="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50"
+									>
+										↻ 90°
+									</button>
+								</div>
+							{/if}
 						</div>
 					</section>
 				</div>
 
 				<!-- Right Column: Controls & Export Cards -->
 				<div class="space-y-4 lg:col-span-5">
-					<!-- Filter & Geometry Controls Card -->
+					<!-- Geometry & Filter Controls Card (Synced with Step 1 & Step 2) -->
 					<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
 						<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
 							<div class="inline-flex rounded-xl bg-slate-100 p-1">
 								<button
 									type="button"
-									onclick={() => (controlTab = 'filter')}
+									onclick={() => (controlTab = 'page')}
+									class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition {controlTab ===
+									'page'
+										? 'bg-white text-slate-900 shadow-xs'
+										: 'text-slate-600 hover:text-slate-900'}"
+								>
+									<span
+										class="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold {controlTab ===
+										'page'
+											? 'bg-indigo-100 text-indigo-700'
+											: 'bg-slate-200/80 text-slate-500'}"
+									>
+										1
+									</span>
+									<span>Page &amp; Geometry</span>
+								</button>
+								<button
+									type="button"
+									onclick={() => {
+										if (viewMode === 'crop') {
+											goToEnhanced();
+										} else {
+											controlTab = 'filter';
+										}
+									}}
 									class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition {controlTab ===
 									'filter'
 										? 'bg-white text-slate-900 shadow-xs'
 										: 'text-slate-600 hover:text-slate-900'}"
 								>
+									<span
+										class="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold {controlTab ===
+										'filter'
+											? 'bg-indigo-100 text-indigo-700'
+											: 'bg-slate-200/80 text-slate-500'}"
+									>
+										2
+									</span>
 									<span>Scan Filter</span>
 									{#if filterModified}
 										<span class="h-1.5 w-1.5 rounded-full bg-indigo-600" aria-hidden="true"></span>
 									{/if}
-								</button>
-								<button
-									type="button"
-									onclick={() => (controlTab = 'page')}
-									class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition {controlTab ===
-									'page'
-										? 'bg-white text-slate-900 shadow-xs'
-										: 'text-slate-600 hover:text-slate-900'}"
-								>
-									Page &amp; Geometry
 								</button>
 							</div>
 
@@ -1791,7 +1956,78 @@
 						</div>
 
 						<div class="pt-4">
-							{#if controlTab === 'filter'}
+							{#if controlTab === 'page'}
+								<div class="space-y-4">
+									<div>
+										<p class="text-xs font-semibold text-slate-800">Page Type</p>
+										<p class="mt-0.5 mb-2 text-[11px] text-slate-500">
+											Choose how this page should be scaled, split, or paired on PDF export.
+										</p>
+										<div class="grid grid-cols-2 gap-1.5">
+											{#each PAGE_ROLES as r (r.id)}
+												<button
+													type="button"
+													aria-pressed={activePage.role === r.id}
+													onclick={() => setPageRole(r.id)}
+													class="cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition {activePage.role ===
+													r.id
+														? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+														: 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}"
+												>
+													{r.label}
+												</button>
+											{/each}
+										</div>
+									</div>
+
+									<label for="aspect-lock" class="block text-xs font-medium text-slate-700">
+										Crop Aspect Ratio
+										<select
+											id="aspect-lock"
+											value={activePage.aspectLock}
+											onchange={(e) => setAspectLock(e.currentTarget.value as AspectLock)}
+											class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
+										>
+											<option value="auto">Auto (From Selected Corners)</option>
+											<option value="a4">A4 (210 × 297 mm)</option>
+											<option value="f4">F4 / Folio (215 × 330 mm)</option>
+											<option value="letter">Letter (215.9 × 279.4 mm)</option>
+											<option value="id-card">ID Card / KTP (85.6 × 53.98 mm)</option>
+											<option value="square">Square (1 : 1)</option>
+										</select>
+									</label>
+
+									{#if activePage.role === 'book'}
+										<div class="rounded-xl border border-amber-200 bg-amber-50/80 p-3">
+											<label for="book-overlap" class="block text-[11px] text-amber-900">
+												<span class="flex justify-between font-semibold">
+													<span>Spine Gutter Overlap</span>
+													<span class="font-mono tabular-nums">
+														{Math.round(activePage.bookOverlap * 100)}%
+													</span>
+												</span>
+												<input
+													id="book-overlap"
+													type="range"
+													min="0"
+													max="0.12"
+													step="0.01"
+													value={activePage.bookOverlap}
+													oninput={(e) =>
+														updateActivePage((p) => ({
+															...p,
+															bookOverlap: Number(e.currentTarget.value)
+														}))}
+													class="mt-1.5 w-full accent-amber-600"
+												/>
+											</label>
+											<p class="mt-1 text-[10px] leading-relaxed text-amber-800">
+												Splits down the center on PDF/ZIP export and balances lighting on each half.
+											</p>
+										</div>
+									{/if}
+								</div>
+							{:else}
 								<div class="space-y-4">
 									<!-- Preset Cards Grid -->
 									<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -1802,7 +2038,7 @@
 												title={info.description}
 												onclick={() => {
 													selectFilterPreset(mode);
-													if (viewMode === 'crop') viewMode = 'enhanced';
+													if (viewMode === 'crop') goToEnhanced();
 												}}
 												class="cursor-pointer rounded-xl border px-3 py-2 text-left transition {activePage.filters.mode ===
 												mode
@@ -1943,77 +2179,6 @@
 										{/if}
 									</div>
 								</div>
-							{:else}
-								<div class="space-y-4">
-									<div>
-										<p class="text-xs font-semibold text-slate-800">Page Type</p>
-										<p class="mt-0.5 mb-2 text-[11px] text-slate-500">
-											Choose how this page should be scaled, split, or paired on PDF export.
-										</p>
-										<div class="grid grid-cols-2 gap-1.5">
-											{#each PAGE_ROLES as r (r.id)}
-												<button
-													type="button"
-													aria-pressed={activePage.role === r.id}
-													onclick={() => setPageRole(r.id)}
-													class="cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition {activePage.role ===
-													r.id
-														? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-														: 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}"
-												>
-													{r.label}
-												</button>
-											{/each}
-										</div>
-									</div>
-
-									<label for="aspect-lock" class="block text-xs font-medium text-slate-700">
-										Crop Aspect Ratio
-										<select
-											id="aspect-lock"
-											value={activePage.aspectLock}
-											onchange={(e) => setAspectLock(e.currentTarget.value as AspectLock)}
-											class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
-										>
-											<option value="auto">Auto (From Selected Corners)</option>
-											<option value="a4">A4 (210 × 297 mm)</option>
-											<option value="f4">F4 / Folio (215 × 330 mm)</option>
-											<option value="letter">Letter (215.9 × 279.4 mm)</option>
-											<option value="id-card">ID Card / KTP (85.6 × 53.98 mm)</option>
-											<option value="square">Square (1 : 1)</option>
-										</select>
-									</label>
-
-									{#if activePage.role === 'book'}
-										<div class="rounded-xl border border-amber-200 bg-amber-50/80 p-3">
-											<label for="book-overlap" class="block text-[11px] text-amber-900">
-												<span class="flex justify-between font-semibold">
-													<span>Spine Gutter Overlap</span>
-													<span class="font-mono tabular-nums">
-														{Math.round(activePage.bookOverlap * 100)}%
-													</span>
-												</span>
-												<input
-													id="book-overlap"
-													type="range"
-													min="0"
-													max="0.12"
-													step="0.01"
-													value={activePage.bookOverlap}
-													oninput={(e) =>
-														updateActivePage((p) => ({
-															...p,
-															bookOverlap: Number(e.currentTarget.value)
-														}))}
-													class="mt-1.5 w-full accent-amber-600"
-												/>
-											</label>
-											<p class="mt-1 text-[10px] leading-relaxed text-amber-800">
-												Splits down the center on PDF/ZIP export and balances lighting on each half.
-											</p>
-										</div>
-									{/if}
-								</div>
 							{/if}
 						</div>
 					</section>
@@ -2047,7 +2212,7 @@
 												enabled: checked
 											}
 										};
-										if (checked) viewMode = 'enhanced';
+										if (checked && viewMode !== 'enhanced') goToEnhanced();
 									}}
 									class="h-4 w-4 rounded accent-indigo-600"
 								/>
